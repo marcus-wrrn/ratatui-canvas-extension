@@ -43,6 +43,7 @@ mod tests {
         assert_eq!(Marker::Block.to_string(), "Block");
         assert_eq!(Marker::Bar.to_string(), "Bar");
         assert_eq!(Marker::Braille.to_string(), "Braille");
+        assert_eq!(Marker::Character.to_string(), "Character");
     }
 
     #[test]
@@ -51,6 +52,7 @@ mod tests {
         assert_eq!("Block".parse::<Marker>(), Ok(Marker::Block));
         assert_eq!("Bar".parse::<Marker>(), Ok(Marker::Bar));
         assert_eq!("Braille".parse::<Marker>(), Ok(Marker::Braille));
+        assert_eq!("Character".parse::<Marker>(), Ok(Marker::Character));
         assert_eq!("".parse::<Marker>(), Err(ParseError::VariantNotFound));
     }
 }
