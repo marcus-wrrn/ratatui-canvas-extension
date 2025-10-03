@@ -566,14 +566,13 @@ impl<'a> Context<'a> {
         let dot = symbols::DOT.chars().next().unwrap();
         let block = symbols::block::FULL.chars().next().unwrap();
         let bar = symbols::bar::HALF.chars().next().unwrap();
-        let def_char = symbols::DEFAULT.chars().next().unwrap();
         let grid: Box<dyn Grid> = match marker {
             Marker::Dot => Box::new(CharGrid::new(width, height, dot)),
             Marker::Block => Box::new(CharGrid::new(width, height, block)),
             Marker::Bar => Box::new(CharGrid::new(width, height, bar)),
             Marker::Braille => Box::new(BrailleGrid::new(width, height)),
             Marker::HalfBlock => Box::new(HalfBlockGrid::new(width, height)),
-            Marker::Character => Box::new(CharGrid::new(width, height, def_char)),
+            Marker::Character(c) => Box::new(CharGrid::new(width, height, c)),
         };
         Self {
             x_bounds,
