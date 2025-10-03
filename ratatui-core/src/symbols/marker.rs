@@ -1,6 +1,7 @@
 use strum::{Display, EnumString};
 
 pub const DOT: &str = "•";
+pub const DEFAULT: &str = "X";
 
 /// Marker to use when plotting data points
 #[derive(Debug, Default, Display, EnumString, Clone, Copy, Eq, PartialEq, Hash)]
@@ -25,6 +26,7 @@ pub enum Marker {
     /// a grid that is double the resolution of the terminal. Because each terminal cell is
     /// generally about twice as tall as it is wide, this allows for a square grid of pixels.
     HalfBlock,
+    Character
 }
 
 #[cfg(test)]
