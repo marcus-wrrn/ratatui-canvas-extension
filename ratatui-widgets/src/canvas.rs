@@ -76,6 +76,30 @@ struct Layer {
     colors: Vec<(Color, Color)>,
 }
 
+/// Instruction for drawing a point to a grid
+/// 
+/// Allows custom characters to be drawn in place of standard block, dot and braille markers,
+/// while maintaining back compatability with older versions of Ratatui
+#[derive(Debug, Default, Clone, Copy)]
+struct Point {
+    // x coord
+    x: usize,
+    // y coord
+    y: usize,
+    // color of the point to be rendered
+    color: Color,
+    // character to be printed (defaults to grid type if None)
+    character: Option<char>,
+}
+
+impl Point {
+    fn new(x: usize, y: usize, color: Color, character: Option<char>) -> Self {
+        Self {
+            x, y, color, character
+        }
+    }
+}
+
 /// A grid of cells that can be painted on.
 ///
 /// The grid represents a particular screen region measured in rows and columns. The underlying
@@ -93,7 +117,7 @@ trait Grid: fmt::Debug {
     ///
     /// The point is expressed in number of dots starting at the origin of the grid in the top left
     /// corner. Note that this is not the same as the `(x, y)` coordinates of the canvas.
-    fn paint(&mut self, x: usize, y: usize, color: Color);
+    fn paint(&mut self, point: Point);
     /// Save the current state of the [`Grid`] as a layer to be rendered
     fn save(&self) -> Layer;
     /// Reset the grid to its initial state
@@ -155,18 +179,18 @@ impl Grid for BrailleGrid {
         self.colors.fill(Color::Reset);
     }
 
-    fn paint(&mut self, x: usize, y: usize, color: Color) {
-        let index = y
+    fn paint(&mut self, point: Point) {
+        let index = point.y
             .saturating_div(4)
             .saturating_mul(self.width as usize)
-            .saturating_add(x.saturating_div(2));
+            .saturating_add(point.x.saturating_div(2));
         // using get_mut here because we are indexing the vector with usize values
         // and we want to make sure we don't panic if the index is out of bounds
         if let Some(c) = self.utf16_code_points.get_mut(index) {
-            *c |= symbols::braille::DOTS[y % 4][x % 2];
+            *c |= symbols::braille::DOTS[point.y % 4][point.x % 2];
         }
         if let Some(c) = self.colors.get_mut(index) {
-            *c = color;
+            *c = point.color;
         }
     }
 }
@@ -221,18 +245,49 @@ impl Grid for CharGrid {
         self.colors.fill(Color::Reset);
     }
 
-    fn paint(&mut self, x: usize, y: usize, color: Color) {
-        let index = y.saturating_mul(self.width as usize).saturating_add(x);
+    fn paint(&mut self, point: Point) {
+        let index = point.y.saturating_mul(self.width as usize).saturating_add(point.x);
         // using get_mut here because we are indexing the vector with usize values
         // and we want to make sure we don't panic if the index is out of bounds
         if let Some(c) = self.cells.get_mut(index) {
-            *c = self.cell_char;
+            *c = point.character.unwrap_or(self.cell_char);
         }
         if let Some(c) = self.colors.get_mut(index) {
-            *c = color;
+            *c = point.color;
         }
     }
 }
+
+// /// Multi character grid designed to render multiple different characters on the same grid
+// #[derive(Debug)]
+// struct MultiCharGrid {
+//     /// Width of the grid in number of terminal columns
+//     width: u16,
+//     /// Height of the grid in number of terminal rows
+//     height: u16,
+//     /// Represents a single character for each cell
+//     cells: Vec<char>,
+//     /// The color of each cell
+//     colors: Vec<Color>,
+//     /// The default character to use for each cell when no cell is specified
+//     def_char: char
+// }
+
+// impl MultiCharGrid {
+//     fn new(width: u16, height: u16, default_char: char) -> Self {
+//         let length = usize::from(width) * usize::from(height);
+//         Self {
+//             width,
+//             height,
+//             cells: vec![' '; length],
+//             colors: vec![Color::Reset; length],
+//             def_char: default_char
+//         }
+//     }
+// }
+
+
+
 
 /// The `HalfBlockGrid` is a grid made up of cells each containing a half block character.
 ///
@@ -339,8 +394,8 @@ impl Grid for HalfBlockGrid {
         self.pixels.fill(vec![Color::Reset; self.width as usize]);
     }
 
-    fn paint(&mut self, x: usize, y: usize, color: Color) {
-        self.pixels[y][x] = color;
+    fn paint(&mut self, point: Point) {
+        self.pixels[point.y][point.x] = point.color;
     }
 }
 
@@ -425,7 +480,14 @@ impl Painter<'_, '_> {
     /// painter.paint(1, 3, Color::Red);
     /// ```
     pub fn paint(&mut self, x: usize, y: usize, color: Color) {
-        self.context.grid.paint(x, y, color);
+        self.context.grid.paint(Point::new(x, y, color, None));
+    }
+
+    /// Paint a unique character to the grid
+    /// 
+    /// Overwrites the default character marker, rendering a custom character in its place
+    pub fn paint_char(&mut self, x: usize, y: usize, color: Color, character: char) {
+        self.context.grid.paint(Point::new(x, y, color, Some(character)));
     }
 
     /// Canvas context bounds by axis.
@@ -504,12 +566,14 @@ impl<'a> Context<'a> {
         let dot = symbols::DOT.chars().next().unwrap();
         let block = symbols::block::FULL.chars().next().unwrap();
         let bar = symbols::bar::HALF.chars().next().unwrap();
+        let def_char = symbols::DEFAULT.chars().next().unwrap();
         let grid: Box<dyn Grid> = match marker {
             Marker::Dot => Box::new(CharGrid::new(width, height, dot)),
             Marker::Block => Box::new(CharGrid::new(width, height, block)),
             Marker::Bar => Box::new(CharGrid::new(width, height, bar)),
             Marker::Braille => Box::new(BrailleGrid::new(width, height)),
             Marker::HalfBlock => Box::new(HalfBlockGrid::new(width, height)),
+            Marker::Character => Box::new(CharGrid::new(width, height, def_char)),
         };
         Self {
             x_bounds,
@@ -845,6 +909,8 @@ where
 
 #[cfg(test)]
 mod tests {
+    use core::usize;
+
     use indoc::indoc;
     use ratatui_core::buffer::Cell;
 
@@ -950,15 +1016,15 @@ mod tests {
 
         let max = u16::MAX as usize;
 
-        b_grid.paint(0, 0, Color::Red);
-        b_grid.paint(0, max, Color::Red);
-        b_grid.paint(max, 0, Color::Red);
-        b_grid.paint(max, max, Color::Red);
+        b_grid.paint(Point::new(0, 0, Color::Red, None));
+        b_grid.paint(Point::new(0, max, Color::Red, None));
+        b_grid.paint(Point::new(max, 0, Color::Red, None));
+        b_grid.paint(Point::new(max, max, Color::Red, None));
 
-        c_grid.paint(0, 0, Color::Red);
-        c_grid.paint(0, max, Color::Red);
-        c_grid.paint(max, 0, Color::Red);
-        c_grid.paint(max, max, Color::Red);
+        c_grid.paint(Point::new(0, 0, Color::Red, None));
+        c_grid.paint(Point::new(0, max, Color::Red, None));
+        c_grid.paint(Point::new(max, 0, Color::Red, None));
+        c_grid.paint(Point::new(max, max, Color::Red, None));
     }
 
     // We delibately cause integer overflow to check if we don't panic and don't get weird behavior
@@ -968,13 +1034,15 @@ mod tests {
         let mut c_grid = CharGrid::new(u16::MAX, 3, 'd');
 
         let max = u16::MAX as usize + 10;
+        let point = Point::new(max, max, Color::Red, None);
 
         // see if we can paint outside bounds
-        b_grid.paint(max, max, Color::Red);
-        c_grid.paint(max, max, Color::Red);
+        b_grid.paint(point.clone());
+        c_grid.paint(point);
         // see if we can paint usize max bounds
-        b_grid.paint(usize::MAX, usize::MAX, Color::Red);
-        c_grid.paint(usize::MAX, usize::MAX, Color::Red);
+        let point = Point::new(usize::MAX, usize::MAX, Color::Red, None);
+        b_grid.paint(point.clone());
+        c_grid.paint(point);
     }
 
     #[test]
