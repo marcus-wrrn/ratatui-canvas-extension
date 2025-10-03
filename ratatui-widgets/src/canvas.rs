@@ -81,7 +81,7 @@ struct Layer {
 /// Allows custom characters to be drawn in place of standard block, dot and braille markers,
 /// while maintaining back compatability with older versions of Ratatui
 #[derive(Debug, Default, Clone, Copy)]
-struct Point {
+struct GridPoint {
     // x coord
     x: usize,
     // y coord
@@ -92,7 +92,7 @@ struct Point {
     character: Option<char>,
 }
 
-impl Point {
+impl GridPoint {
     fn new(x: usize, y: usize, color: Color, character: Option<char>) -> Self {
         Self {
             x, y, color, character
@@ -117,7 +117,7 @@ trait Grid: fmt::Debug {
     ///
     /// The point is expressed in number of dots starting at the origin of the grid in the top left
     /// corner. Note that this is not the same as the `(x, y)` coordinates of the canvas.
-    fn paint(&mut self, point: Point);
+    fn paint(&mut self, point: GridPoint);
     /// Save the current state of the [`Grid`] as a layer to be rendered
     fn save(&self) -> Layer;
     /// Reset the grid to its initial state
@@ -179,7 +179,7 @@ impl Grid for BrailleGrid {
         self.colors.fill(Color::Reset);
     }
 
-    fn paint(&mut self, point: Point) {
+    fn paint(&mut self, point: GridPoint) {
         let index = point.y
             .saturating_div(4)
             .saturating_mul(self.width as usize)
@@ -245,7 +245,7 @@ impl Grid for CharGrid {
         self.colors.fill(Color::Reset);
     }
 
-    fn paint(&mut self, point: Point) {
+    fn paint(&mut self, point: GridPoint) {
         let index = point.y.saturating_mul(self.width as usize).saturating_add(point.x);
         // using get_mut here because we are indexing the vector with usize values
         // and we want to make sure we don't panic if the index is out of bounds
@@ -394,7 +394,7 @@ impl Grid for HalfBlockGrid {
         self.pixels.fill(vec![Color::Reset; self.width as usize]);
     }
 
-    fn paint(&mut self, point: Point) {
+    fn paint(&mut self, point: GridPoint) {
         self.pixels[point.y][point.x] = point.color;
     }
 }
@@ -480,14 +480,14 @@ impl Painter<'_, '_> {
     /// painter.paint(1, 3, Color::Red);
     /// ```
     pub fn paint(&mut self, x: usize, y: usize, color: Color) {
-        self.context.grid.paint(Point::new(x, y, color, None));
+        self.context.grid.paint(GridPoint::new(x, y, color, None));
     }
 
     /// Paint a unique character to the grid
     /// 
     /// Overwrites the default character marker, rendering a custom character in its place
     pub fn paint_char(&mut self, x: usize, y: usize, color: Color, character: char) {
-        self.context.grid.paint(Point::new(x, y, color, Some(character)));
+        self.context.grid.paint(GridPoint::new(x, y, color, Some(character)));
     }
 
     /// Canvas context bounds by axis.
@@ -1016,15 +1016,15 @@ mod tests {
 
         let max = u16::MAX as usize;
 
-        b_grid.paint(Point::new(0, 0, Color::Red, None));
-        b_grid.paint(Point::new(0, max, Color::Red, None));
-        b_grid.paint(Point::new(max, 0, Color::Red, None));
-        b_grid.paint(Point::new(max, max, Color::Red, None));
+        b_grid.paint(GridPoint::new(0, 0, Color::Red, None));
+        b_grid.paint(GridPoint::new(0, max, Color::Red, None));
+        b_grid.paint(GridPoint::new(max, 0, Color::Red, None));
+        b_grid.paint(GridPoint::new(max, max, Color::Red, None));
 
-        c_grid.paint(Point::new(0, 0, Color::Red, None));
-        c_grid.paint(Point::new(0, max, Color::Red, None));
-        c_grid.paint(Point::new(max, 0, Color::Red, None));
-        c_grid.paint(Point::new(max, max, Color::Red, None));
+        c_grid.paint(GridPoint::new(0, 0, Color::Red, None));
+        c_grid.paint(GridPoint::new(0, max, Color::Red, None));
+        c_grid.paint(GridPoint::new(max, 0, Color::Red, None));
+        c_grid.paint(GridPoint::new(max, max, Color::Red, None));
     }
 
     // We delibately cause integer overflow to check if we don't panic and don't get weird behavior
@@ -1034,13 +1034,13 @@ mod tests {
         let mut c_grid = CharGrid::new(u16::MAX, 3, 'd');
 
         let max = u16::MAX as usize + 10;
-        let point = Point::new(max, max, Color::Red, None);
+        let point = GridPoint::new(max, max, Color::Red, None);
 
         // see if we can paint outside bounds
         b_grid.paint(point.clone());
         c_grid.paint(point);
         // see if we can paint usize max bounds
-        let point = Point::new(usize::MAX, usize::MAX, Color::Red, None);
+        let point = GridPoint::new(usize::MAX, usize::MAX, Color::Red, None);
         b_grid.paint(point.clone());
         c_grid.paint(point);
     }

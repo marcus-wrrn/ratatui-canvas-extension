@@ -123,7 +123,8 @@ impl App {
             Marker::Braille => Marker::Block,
             Marker::Block => Marker::HalfBlock,
             Marker::HalfBlock => Marker::Bar,
-            Marker::Bar => Marker::Dot,
+            Marker::Bar => Marker::Character,
+            Marker::Character => Marker::Dot,
         };
     }
 
