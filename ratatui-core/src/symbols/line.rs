@@ -58,6 +58,9 @@ pub const CROSS: &str = "┼";
 pub const DOUBLE_CROSS: &str = "╬";
 pub const THICK_CROSS: &str = "╋";
 
+pub const DIAGONAL_BOTTOM_TOP: &str = "╱";
+pub const DIAGONAL_TOP_BOTTOM: &str = "╲";
+
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Set<'a> {
     pub vertical: &'a str,
@@ -71,6 +74,8 @@ pub struct Set<'a> {
     pub horizontal_down: &'a str,
     pub horizontal_up: &'a str,
     pub cross: &'a str,
+    pub diagonal_bottom_top: &'a str,
+    pub diagonal_top_bottom: &'a str,
 }
 
 impl Default for Set<'_> {
@@ -91,6 +96,8 @@ pub const NORMAL: Set = Set {
     horizontal_down: HORIZONTAL_DOWN,
     horizontal_up: HORIZONTAL_UP,
     cross: CROSS,
+    diagonal_bottom_top: DIAGONAL_BOTTOM_TOP,
+    diagonal_top_bottom: DIAGONAL_TOP_BOTTOM,
 };
 
 pub const ROUNDED: Set = Set {
@@ -113,6 +120,8 @@ pub const DOUBLE: Set = Set {
     horizontal_down: DOUBLE_HORIZONTAL_DOWN,
     horizontal_up: DOUBLE_HORIZONTAL_UP,
     cross: DOUBLE_CROSS,
+    diagonal_bottom_top: DIAGONAL_BOTTOM_TOP,
+    diagonal_top_bottom: DIAGONAL_TOP_BOTTOM
 };
 
 pub const THICK: Set = Set {
@@ -127,6 +136,8 @@ pub const THICK: Set = Set {
     horizontal_down: THICK_HORIZONTAL_DOWN,
     horizontal_up: THICK_HORIZONTAL_UP,
     cross: THICK_CROSS,
+    diagonal_bottom_top: DIAGONAL_BOTTOM_TOP,
+    diagonal_top_bottom: DIAGONAL_TOP_BOTTOM,
 };
 
 pub const LIGHT_DOUBLE_DASHED: Set = Set {

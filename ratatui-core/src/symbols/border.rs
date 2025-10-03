@@ -418,6 +418,8 @@ mod tests {
             horizontal_down: "i",
             horizontal_up: "j",
             cross: "k",
+            diagonal_bottom_top: "l",
+            diagonal_top_bottom: "m",
         };
 
         let border_set = from_line_set(custom_line_set);
